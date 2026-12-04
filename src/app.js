@@ -295,6 +295,7 @@ $('toggle-mirror').onclick = () => {
   $('toggle-mirror').classList.toggle('active', showMirror);
 };
 
+$('canvas-size').oninput = e => { $('canvas-size-value').textContent = e.target.value; };
 $('canvas-size').onchange = () => {
   const size = Number($('canvas-size').value);
   if (size === project.width) return;
@@ -333,5 +334,5 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('pagehide', () => { finishGesture(); save(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { finishGesture(); save(); if ($('preview-dialog').open) pause(); } });
 setColor(color); applyAppearance(); render(); resize();
-try { let saved = await loadProject(); if (saved && saved.width !== DEFAULT_SIZE) saved = fromProjectWire(await graphicsTask('migrate', projectWire(saved))); if (saved) { project = saved; ids = project.frames.map(uid); if ($('canvas-size')) $('canvas-size').value = project.width; } } catch (error) { message('Не удалось открыть автосохранение', error.message); }
+try { let saved = await loadProject(); if (saved && saved.width !== DEFAULT_SIZE) saved = fromProjectWire(await graphicsTask('migrate', projectWire(saved))); if (saved) { project = saved; ids = project.frames.map(uid); if ($('canvas-size')) { $('canvas-size').value = project.width; $('canvas-size-value').textContent = project.width; } } } catch (error) { message('Failed to open autosave', error.message); }
 loading = false; render(); scheduleSave();

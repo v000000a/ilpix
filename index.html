@@ -26,7 +26,11 @@
         <input class="page-accent-input" type="color" value="#FF6B6B" aria-label="Accent Color">
         <span>Accent</span>
       </label>
-      <input id="canvas-size" type="range" min="32" max="1024" step="32" value="1024" title="Canvas Resolution">
+      <label class="page-size" title="Canvas Resolution">
+        <span>Size</span>
+        <input id="canvas-size" type="range" min="32" max="1024" step="32" value="1024">
+        <output id="canvas-size-value">1024</output>
+      </label>
     </div>
     <span class="bar-divider"></span>
     <button id="import-project"><span data-icon="folder-open"></span>Import</button>
@@ -44,7 +48,7 @@
     <label class="field-label" for="brush">
       Brush Size <output id="brush-value">8</output>
     </label>
-    <input id="brush" type="range" min="8" max="16" value="8">
+    <input id="brush" type="range" min="1" max="16" value="8">
 
     <div class="separator"></div>
 
