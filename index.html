@@ -1,27 +1,207 @@
 <!doctype html>
-<html lang="ru">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f7f2"><meta name="description" content="repix — пиксельный редактор и анимация 1024×1024."><title>repix — пиксельный редактор</title><link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"></head>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0F0F0F">
+  <meta name="description" content="repix — Professional Pixel Art & Animation Editor">
+  <title>repix — Pixel Art Editor</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
 <body>
 <header>
- <a class="brand" href="./" aria-label="repix"><span class="brand-icon">i</span>repix</a>
- <input id="name" class="project-name" aria-label="Название работы" value="Моя анимация" maxlength="60">
- <div class="appearance" aria-label="Оформление"><button class="theme-toggle icon-button" aria-label="Включить тёмную тему" title="Тёмная тема"></button><label class="page-accent" title="Цвет оформления страницы"><input class="page-accent-input" type="color" value="#536de5" aria-label="Цвет оформления страницы"><span>Цвет</span></label><input id="canvas-size" type="range" min="32" max="1024" step="32" value="1024" title="Размер холста"></div>
- <div class="header-actions"><button id="import-project"><span data-icon="folder-open"></span>Загрузить</button><button id="export-project"><span data-icon="download"></span>Сохранить работу</button><button id="export-gif" class="primary">Скачать GIF<span data-icon="download"></span></button></div>
- <input type="file" id="project-file" accept=".repix,application/json" hidden>
+  <a class="brand" href="./" aria-label="repix">
+    <span class="brand-icon">r</span>repix
+  </a>
+  <input id="name" class="project-name" aria-label="Project Name" value="Untitled Pixel Art" maxlength="60">
+
+  <div class="header-actions">
+    <div class="appearance" aria-label="Appearance">
+      <button class="theme-toggle icon-button" aria-label="Toggle Dark Mode" title="Toggle Theme"></button>
+      <label class="page-accent" title="Page Accent Color">
+        <input class="page-accent-input" type="color" value="#FF6B6B" aria-label="Accent Color">
+        <span>Accent</span>
+      </label>
+      <input id="canvas-size" type="range" min="32" max="1024" step="32" value="1024" title="Canvas Resolution">
+    </div>
+    <span class="bar-divider"></span>
+    <button id="import-project"><span data-icon="folder-open"></span>Import</button>
+    <button id="export-project"><span data-icon="download"></span>Save Project</button>
+    <button id="export-gif" class="primary">Export GIF<span data-icon="download"></span></button>
+  </div>
+  <input type="file" id="project-file" accept=".repix,application/json" hidden>
 </header>
+
 <main>
- <aside class="tools panel"><div id="tools" class="tool-grid" aria-label="Инструменты"></div><div class="separator"></div><label class="field-label" for="brush">Кисть <output id="brush-value">8</output></label><input id="brush" type="range" min="8" max="16" value="8"><div class="separator"></div><div class="current-color"><button id="color" class="color-button" aria-label="Выбрать цвет" title="Выбрать цвет"></button><input id="hex" aria-label="Цвет HEX" value="#6b5cdb" maxlength="7" spellcheck="false"></div><div id="palette" class="palette" aria-label="Палитра"></div><div class="separator"></div><button id="toggle-outline" class="quiet full"><span data-icon="scan"></span>Контур</button><button id="toggle-onion" class="quiet full"><span data-icon="film"></span>Калька</button><button id="toggle-mirror" class="quiet full"><span data-icon="copy"></span>Симметрия</button><button id="reset-project" class="quiet full danger"><span data-icon="rotate-ccw"></span>Сбросить всё</button></aside>
- <section class="workspace">
-  <div class="workspace-bar"><strong id="frame-label">Кадр 1</strong><div class="canvas-actions"><button id="undo" class="icon-button" title="Отменить (Ctrl+Z)" aria-label="Отменить"><span data-icon="undo-2"></span></button><button id="redo" class="icon-button" title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить"><span data-icon="redo-2"></span></button><span class="bar-divider"></span><button id="zoom-out" class="icon-button" aria-label="Отдалить холст"><span data-icon="zoom-out"></span></button><button id="zoom-fit" title="Вписать холст в область">100%</button><button id="zoom-in" class="icon-button" aria-label="Приблизить холст"><span data-icon="zoom-in"></span></button></div></div>
-  <div class="canvas-area" id="canvas-area"><div class="canvas-wrap" id="canvas-wrap"><canvas id="canvas" width="1024" height="1024" tabindex="0" aria-label="Холст 1024 на 1024 пикселя"></canvas><canvas id="overlay" width="1024" height="1024" aria-hidden="true"></canvas></div></div>
-  <section class="timeline panel"><div class="timeline-heading"><div><strong>Кадры</strong><span id="frame-count" class="badge">1</span></div><div class="timeline-actions"><button id="duplicate" title="Копия всего кадра"><span data-icon="copy"></span>Копия</button><button id="add-frame"><span data-icon="plus"></span>Новый кадр</button></div></div><div id="frames" class="frames" aria-label="Кадры анимации"></div><div class="timeline-bottom"><button id="delete-frame" class="quiet danger"><span data-icon="trash-2"></span>Удалить кадр</button></div></section>
- </section>
- <aside class="right-sidebar"><section class="panel preview-panel"><div class="preview-bg"><canvas id="preview" width="1024" height="1024" aria-label="Текущий кадр"></canvas></div><button id="play" class="primary full"><span data-icon="play"></span>Смотреть</button></section><section class="panel text-panel" id="text-controls" hidden><h2>Текст</h2><select id="font-select"><option value="monospace">Monospace</option><option value="serif">Serif</option><option value="sans-serif">Sans-serif</option></select></section>
-<section class="panel selection-panel"><h2>Двигаем рисунок</h2><button id="object-tool" class="full"><span data-icon="scan"></span>Выбрать объект</button><button id="select-tool" class="full"><span data-icon="scan"></span>Выделить часть</button><button id="copy-next" class="primary full" disabled>В следующий кадр<span data-icon="arrow-right"></span></button><div class="clipboard-actions"><button id="copy-selection" title="Ctrl+C">Копировать</button><button id="paste-selection" title="Ctrl+V">Вставить</button></div><div id="selection-controls" hidden><div class="nudge"><button data-dx="-1" data-dy="0" aria-label="Сдвинуть влево"><span data-icon="arrow-left"></span></button><button data-dx="0" data-dy="-1" aria-label="Сдвинуть вверх"><span data-icon="arrow-up"></span></button><button data-dx="0" data-dy="1" aria-label="Сдвинуть вниз"><span data-icon="arrow-down"></span></button><button data-dx="1" data-dy="0" aria-label="Сдвинуть вправо"><span data-icon="arrow-right"></span></button></div><button id="apply-selection" class="full"><span data-icon="check"></span>Готово</button></div></section><section class="panel rotation-panel"><button id="rotate-minus" title="Повернуть кадр на один градус влево" aria-label="Повернуть кадр на один градус влево"><span data-icon="rotate-ccw"></span>−1°</button><button id="rotate-plus" title="Повернуть кадр на один градус вправо" aria-label="Повернуть кадр на один градус вправо"><span data-icon="rotate-ccw" class="clockwise-icon"></span>+1°</button></section></aside>
+  <aside class="tools panel">
+    <div id="tools" class="tool-grid" aria-label="Drawing Tools"></div>
+    <div class="separator"></div>
+
+    <label class="field-label" for="brush">
+      Brush Size <output id="brush-value">8</output>
+    </label>
+    <input id="brush" type="range" min="8" max="16" value="8">
+
+    <div class="separator"></div>
+
+    <div class="current-color">
+      <button id="color" class="color-button" aria-label="Select Color" title="Color Picker"></button>
+      <input id="hex" aria-label="Color HEX" value="#6B5CDB" maxlength="7" spellcheck="false">
+    </div>
+    <div id="palette" class="palette" aria-label="Color Palette"></div>
+
+    <div class="separator"></div>
+
+    <button id="toggle-outline" class="quiet full"><span data-icon="scan"></span>Grid Guide</button>
+    <button id="toggle-onion" class="quiet full"><span data-icon="film"></span>Onion Skin</button>
+    <button id="toggle-mirror" class="quiet full"><span data-icon="copy"></span>Symmetry</button>
+
+    <div class="separator"></div>
+
+    <button id="reset-project" class="quiet full danger"><span data-icon="rotate-ccw"></span>Clear All</button>
+  </aside>
+
+  <section class="workspace">
+    <div class="workspace-bar">
+      <strong id="frame-label">Frame 1</strong>
+      <div class="canvas-actions">
+        <button id="undo" class="icon-button" title="Undo (Ctrl+Z)" aria-label="Undo"><span data-icon="undo-2"></span></button>
+        <button id="redo" class="icon-button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><span data-icon="redo-2"></span></button>
+        <span class="bar-divider"></span>
+        <button id="zoom-out" class="icon-button" aria-label="Zoom Out"><span data-icon="zoom-out"></span></button>
+        <button id="zoom-fit" title="Zoom to Fit">100%</button>
+        <button id="zoom-in" class="icon-button" aria-label="Zoom In"><span data-icon="zoom-in"></span></button>
+      </div>
+    </div>
+
+    <div class="canvas-area" id="canvas-area">
+      <div class="canvas-wrap" id="canvas-wrap">
+        <canvas id="canvas" width="1024" height="1024" tabindex="0" aria-label="Drawing Canvas"></canvas>
+        <canvas id="overlay" width="1024" height="1024" aria-hidden="true"></canvas>
+      </div>
+    </div>
+
+    <section class="timeline panel">
+      <div class="timeline-heading">
+        <div>
+          <strong>Timeline</strong>
+          <span id="frame-count" class="badge">1</span>
+        </div>
+        <div class="timeline-actions">
+          <button id="duplicate" title="Duplicate Frame"><span data-icon="copy"></span>Duplicate</button>
+          <button id="add-frame" class="success"><span data-icon="plus"></span>New Frame</button>
+        </div>
+      </div>
+      <div id="frames" class="frames" aria-label="Animation Frames"></div>
+      <div class="timeline-bottom">
+        <button id="delete-frame" class="quiet danger"><span data-icon="trash-2"></span>Delete Frame</button>
+      </div>
+    </section>
+  </section>
+
+  <aside class="right-sidebar panel">
+    <section class="preview-panel">
+      <h2>Preview</h2>
+      <div class="preview-bg">
+        <canvas id="preview" width="1024" height="1024" aria-label="Current Frame Preview"></canvas>
+      </div>
+      <button id="play" class="primary full"><span data-icon="play"></span>Play Animation</button>
+      <div id="fps-options" class="fps-options" role="group" aria-label="Frames per second" style="display:flex; gap:4px; margin-top:8px;"></div>
+    </section>
+
+    <div class="separator"></div>
+
+    <section class="text-panel" id="text-controls" hidden>
+      <h2>Text Tool</h2>
+      <select id="font-select">
+        <option value="monospace">Monospace</option>
+        <option value="serif">Serif</option>
+        <option value="sans-serif">Sans-serif</option>
+      </select>
+    </section>
+
+    <section class="selection-panel">
+      <h2>Transform</h2>
+      <button id="object-tool" class="full"><span data-icon="scan"></span>Select Object</button>
+      <button id="select-tool" class="full" style="margin-top:8px;"><span data-icon="scan"></span>Select Area</button>
+      <button id="copy-next" class="primary full" style="margin-top:8px;" disabled>Copy to Next<span data-icon="arrow-right"></span></button>
+
+      <div class="clipboard-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+        <button id="copy-selection" title="Ctrl+C">Copy</button>
+        <button id="paste-selection" title="Ctrl+V">Paste</button>
+      </div>
+
+      <div id="selection-controls" class="hidden">
+        <div class="separator"></div>
+        <div class="nudge">
+          <button data-dx="0" data-dy="-1" aria-label="Move Up"><span data-icon="arrow-up"></span></button>
+          <button data-dx="-1" data-dy="0" aria-label="Move Left"><span data-icon="arrow-left"></span></button>
+          <button data-dx="1" data-dy="0" aria-label="Move Right"><span data-icon="arrow-right"></span></button>
+          <button data-dx="0" data-dy="1" aria-label="Move Down"><span data-icon="arrow-down"></span></button>
+        </div>
+        <button id="apply-selection" class="success full"><span data-icon="check"></span>Apply Transform</button>
+      </div>
+    </section>
+
+    <div class="separator"></div>
+
+    <section class="rotation-panel">
+      <button id="rotate-minus" title="Rotate Left 1°" aria-label="Rotate Left"><span data-icon="rotate-ccw"></span>−1°</button>
+      <button id="rotate-plus" title="Rotate Right 1°" aria-label="Rotate Right"><span data-icon="rotate-ccw" class="clockwise-icon"></span>+1°</button>
+    </section>
+  </aside>
 </main>
-<dialog id="preview-dialog" class="preview-dialog"><div class="dialog-heading"><h2>Твоя анимация</h2><div class="appearance" aria-label="Оформление предпросмотра"><button class="theme-toggle icon-button" aria-label="Включить тёмную тему"></button><label class="page-accent" title="Цвет оформления страницы"><input class="page-accent-input" type="color" value="#536de5" aria-label="Цвет оформления страницы"><span>Цвет страницы</span></label></div><button id="close-preview" class="icon-button" aria-label="Закрыть предпросмотр"><span data-icon="x"></span></button></div><div class="large-preview-bg"><canvas id="large-preview" width="1024" height="1024" aria-label="Анимация"></canvas></div><div class="preview-controls"><button id="pause-preview" class="primary"><span data-icon="pause"></span>Пауза</button><span id="play-position">1 / 1</span><div id="fps-options" class="fps-options" role="group" aria-label="Кадров в секунду"></div></div></dialog>
-<dialog id="confirm-dialog" class="confirm-dialog"><div class="confirm-art"><span data-icon="rotate-ccw"></span></div><h2 id="confirm-title">Сбросить всё?</h2><p id="confirm-message">Начнём с чистого холста. Скачай работу, если хочешь её сохранить.</p><div class="confirm-actions"><button id="confirm-cancel">Оставить</button><button id="confirm-accept" class="primary">Сбросить</button></div></dialog>
-<dialog id="message-dialog" class="confirm-dialog"><h2 id="message-title"></h2><p id="message-text"></p><button id="message-close" class="primary full">Понятно</button></dialog>
-<dialog id="color-dialog" class="color-dialog" aria-labelledby="color-title"><div class="dialog-heading"><h2 id="color-title">Выбери цвет</h2><button id="close-color" class="icon-button" aria-label="Закрыть выбор цвета"><span data-icon="x"></span></button></div><canvas id="color-square" width="360" height="240" aria-label="Насыщенность и яркость цвета"></canvas><input id="color-hue" type="range" min="0" max="359" value="247" aria-label="Оттенок"><div class="picker-fields"><span id="picker-sample"></span><input id="picker-hex" aria-label="Цвет HEX" maxlength="7" value="#6b5cdb"></div><button id="apply-color" class="primary full">Выбрать</button></dialog>
-<span id="save-status" class="sr-only" role="status"></span><script type="module" src="./src/app.js"></script>
-</body></html>
+
+<dialog id="preview-dialog" class="preview-dialog">
+  <div class="dialog-heading">
+    <h2>Preview Animation</h2>
+    <button id="close-preview" class="icon-button" aria-label="Close Preview"><span data-icon="x"></span></button>
+  </div>
+  <div class="large-preview-bg">
+    <canvas id="large-preview" width="1024" height="1024" aria-label="Animation Playback"></canvas>
+  </div>
+  <div class="preview-controls" style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+    <button id="pause-preview" class="primary"><span data-icon="pause"></span>Pause</button>
+    <span id="play-position" class="badge">1 / 1</span>
+  </div>
+</dialog>
+
+<dialog id="confirm-dialog" class="confirm-dialog">
+  <h2 id="confirm-title">Are you sure?</h2>
+  <p id="confirm-message" style="color:var(--muted); margin-top:8px;">This action cannot be undone.</p>
+  <div class="confirm-actions">
+    <button id="confirm-cancel" class="quiet">Cancel</button>
+    <button id="confirm-accept" class="primary">Confirm</button>
+  </div>
+</dialog>
+
+<dialog id="message-dialog" class="confirm-dialog">
+  <h2 id="message-title">Notification</h2>
+  <p id="message-text" style="color:var(--muted); margin-top:8px;"></p>
+  <div class="confirm-actions">
+    <button id="message-close" class="primary">OK</button>
+  </div>
+</dialog>
+
+<dialog id="color-dialog" class="color-dialog">
+  <div class="dialog-heading">
+    <h2>Color Picker</h2>
+    <button id="close-color" class="icon-button" aria-label="Close Picker"><span data-icon="x"></span></button>
+  </div>
+  <canvas id="color-square" width="360" height="240"></canvas>
+  <input id="color-hue" type="range" min="0" max="359" value="247" aria-label="Hue">
+  <div class="picker-fields">
+    <span id="picker-sample" style="width:40px; height:40px; border:1px solid var(--border);"></span>
+    <input id="picker-hex" aria-label="HEX Color" maxlength="7" value="#6B5CDB">
+  </div>
+  <button id="apply-color" class="primary full">Select Color</button>
+</dialog>
+
+<span id="save-status" class="sr-only" role="status"></span>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>

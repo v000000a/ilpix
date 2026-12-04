@@ -22,14 +22,52 @@ function makeWorker() {
 const graphicsTask = makeWorker(), exportTask = makeWorker();
 const frame = () => project.frames[current];
 const capture = () => ({project: {...project, frames: project.frames.slice()}, ids: ids.slice(), current: ids[current]});
-const icon = name => `<span class="icon" style="--icon:url('./src/icons/${name}.svg')" aria-hidden="true"></span>`;
-document.querySelectorAll('[data-icon]').forEach(el => { el.classList.add('icon'); el.style.setProperty('--icon', `url('./src/icons/${el.dataset.icon}.svg')`); el.setAttribute('aria-hidden', 'true'); });
-const tools = {pencil: ['Карандаш', 'pencil'], eraser: ['Ластик', 'eraser'], fill: ['Заливка', 'paint-bucket'], picker: ['Пипетка', 'pipette'], line: ['Линия', 'slash'], rect: ['Квадрат', 'square'], ellipse: ['Круг', 'circle'], select: ['Выделение', 'scan'], object: ['Объект', 'scan'], text: ['Текст', 'plus']};
+const icon = name => {
+  const icons = {
+    'pencil': `<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>`,
+    'eraser': `<svg viewBox="0 0 24 24"><path d="M16.24 3.56l4.95 4.94c.78.79.78 2.05 0 2.84L12 20.53a4.008 4.008 0 01-5.66 0L2.81 17c-.78-.79-.78-2.05 0-2.84l1.32-1.32c.79-.78 2.05-.78 2.84 0l1.32 1.32L16.24 3.56z"/></svg>`,
+    'paint-bucket': `<svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>`,
+    'pipette': `<svg viewBox="0 0 24 24"><path d="M17.42 2.38c-.51-.51-1.34-.51-1.85 0l-1.28 1.28-1.45-1.45-1.41 1.41 1.45 1.45L2.83 15.17c-.51.51-.51 1.34 0 1.85l1.63 1.63L2.5 20.5l1.41 1.41 1.85-1.85 1.63 1.63c.51.51 1.34.51 1.85 0l10.09-10.09L21.62 9c.51-.51.51-1.34 0-1.85l-4.2-4.77z"/></svg>`,
+    'slash': `<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`,
+    'square': `<svg viewBox="0 0 24 24"><path d="M3 3h18v18H3V3zm2 2v14h14V5H5z"/></svg>`,
+    'circle': `<svg viewBox="0 0 24 24"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>`,
+    'scan': `<svg viewBox="0 0 24 24"><path d="M3 3h6v2H5v4H3V3zm18 0h-6v2h4v4h2V3zM3 21h6v-2H5v-4H3v6zm18 0h-6v-2h4v-4h2v6z"/></svg>`,
+    'plus': `<svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>`,
+    'film': `<svg viewBox="0 0 24 24"><path d="M18 3v2h-2V3H8v2H6V3H4v18h2v-2h2v2h8v-2h2v2h2V3h-2zM8 17H6v-2h2v2zm0-4H6v-2h2v2zm0-4H6V7h2v2zm10 8h-2v-2h2v2zm0-4h-2v-2h2v2zm0-4h-2V7h2v2z"/></svg>`,
+    'copy': `<svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>`,
+    'rotate-ccw': `<svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>`,
+    'download': `<svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>`,
+    'folder-open': `<svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V6h5.17l2 2H20v10z"/></svg>`,
+    'undo-2': `<svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>`,
+    'redo-2': `<svg viewBox="0 0 24 24"><path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg>`,
+    'zoom-out': `<svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zM7 9h5v1H7z"/></svg>`,
+    'zoom-in': `<svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zM12 10h-2v2H9v-2H7V9h2V7h1v2h2v1z"/></svg>`,
+    'trash-2': `<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>`,
+    'play': `<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`,
+    'pause': `<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`,
+    'x': `<svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>`,
+    'check': `<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`,
+    'arrow-up': `<svg viewBox="0 0 24 24"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>`,
+    'arrow-down': `<svg viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>`,
+    'arrow-left': `<svg viewBox="0 0 24 24"><path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6z"/></svg>`,
+    'arrow-right': `<svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>`,
+    'sun': `<svg viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 00-1.41 0 .996.996 0 000 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 00-1.41 0 .996.996 0 000 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41l-1.06-1.06zm1.06-12.37a.996.996 0 00-1.41-1.41l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36a.996.996 0 00-1.41-1.41l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/></svg>`,
+    'moon': `<svg viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>`,
+  };
+  return `<span class="icon" aria-hidden="true">${icons[name] || ''}</span>`;
+};
+const updateIcons = () => {
+  document.querySelectorAll('[data-icon]').forEach(el => {
+    el.innerHTML = icon(el.dataset.icon);
+  });
+};
+updateIcons();
+const tools = {pencil: ['Pencil', 'pencil'], eraser: ['Eraser', 'eraser'], fill: ['Fill', 'paint-bucket'], picker: ['Picker', 'pipette'], line: ['Line', 'slash'], rect: ['Rect', 'square'], ellipse: ['Ellipse', 'circle'], select: ['Select', 'scan'], object: ['Object', 'scan'], text: ['Text', 'plus']};
 const keys = {b: 'pencil', e: 'eraser', g: 'fill', i: 'picker', l: 'line', r: 'rect', u: 'ellipse', m: 'select', w: 'object', t: 'text'};
 for (const [t, [name, symbol]] of Object.entries(tools)) { const b = document.createElement('button'); b.className = 'tool'; b.dataset.tool = t; b.title = name + ' (' + Object.keys(keys).find(k => keys[k] === t).toUpperCase() + ')'; b.innerHTML = icon(symbol) + `<span>${name}</span>`; b.onclick = () => setTool(t); $('tools').append(b); }
-const colors = ['#252938', '#596070', '#a3a7b2', '#d7d9dc', '#ffffff', '#6b5cdb', '#a698ec', '#536de5', '#56a1dd', '#83d2e1', '#347b67', '#62ad83', '#a2cc87', '#e0e7aa', '#f5dc83', '#eab05e', '#e58a61', '#d45f62', '#e9a0a4', '#916274'];
-for (const c of colors) { const b = document.createElement('button'); b.className = 'swatch'; b.style.background = c; b.dataset.color = c; b.title = c; b.setAttribute('aria-label', 'Цвет ' + c); b.onclick = () => setColor(c); $('palette').append(b); }
-for (const fps of RATES) { const b = document.createElement('button'); b.textContent = fps; b.dataset.fps = fps; b.setAttribute('aria-label', fps + ' кадров в секунду'); b.onclick = () => { const before = capture(); project.fps = fps; record(before); startIndex = playIndex; startTime = performance.now(); updatePlayback(); }; $('fps-options').append(b); }
+const colors = ['#000000', '#1D2B53', '#7E2553', '#008751', '#AB5236', '#5F574F', '#C2C3C7', '#FFF1E8', '#FF004D', '#FFA300', '#FFEC27', '#00E436', '#29ADFF', '#83769C', '#FF77A8', '#FFCCAA'];
+for (const c of colors) { const b = document.createElement('button'); b.className = 'swatch'; b.style.background = c; b.dataset.color = c; b.title = c; b.setAttribute('aria-label', 'Color ' + c); b.onclick = () => setColor(c); $('palette').append(b); }
+for (const fps of RATES) { const b = document.createElement('button'); b.textContent = fps; b.dataset.fps = fps; b.setAttribute('aria-label', fps + ' fps'); b.onclick = () => { const before = capture(); project.fps = fps; record(before); startIndex = playIndex; startTime = performance.now(); updatePlayback(); }; $('fps-options').append(b); }
 
 function message(title, text) { $('message-title').textContent = title; $('message-text').textContent = text; if (!$('message-dialog').open) $('message-dialog').showModal(); }
 $('message-close').onclick = () => $('message-dialog').close();
@@ -42,28 +80,29 @@ function applyAppearance() {
   root.dataset.theme = appearance.theme;
   root.style.setProperty('--accent', accent);
   root.style.setProperty('--accent-hover', `color-mix(in srgb, ${accent} 88%, ${appearance.theme === 'dark' ? '#fff' : '#000'})`);
-  root.style.setProperty('--accent-soft', `color-mix(in srgb, ${accent} 18%, var(--panel))`);
+  root.style.setProperty('--accent-soft', `color-mix(in srgb, ${accent} 15%, var(--panel))`);
   const rgb = [1, 3, 5].map(i => parseInt(accent.slice(i, i + 2), 16));
-  root.style.setProperty('--button-text', rgb[0] * .299 + rgb[1] * .587 + rgb[2] * .114 > 145 ? '#171b20' : '#fff');
-  document.querySelectorAll('.page-accent-input').forEach(input => { input.value = accent; input.parentElement.style.setProperty('--page-accent', accent); });
-  document.querySelectorAll('.theme-toggle').forEach(b => { const dark = appearance.theme === 'dark'; b.innerHTML = icon(dark ? 'sun' : 'moon'); b.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему'); b.title = dark ? 'Светлая тема' : 'Тёмная тема'; });
+  root.style.setProperty('--button-text', rgb[0] * .299 + rgb[1] * .587 + rgb[2] * .114 > 145 ? '#000' : '#fff');
+  document.querySelectorAll('.page-accent-input').forEach(input => { input.value = accent; });
+  document.querySelectorAll('.theme-toggle').forEach(b => { const dark = appearance.theme === 'dark'; b.innerHTML = icon(dark ? 'sun' : 'moon'); b.setAttribute('aria-label', dark ? 'Switch to Light Mode' : 'Switch to Dark Mode'); b.title = dark ? 'Light Mode' : 'Dark Mode'; });
   try { localStorage.setItem(PREFS, JSON.stringify(appearance)); } catch {} drawOverlay();
 }
 document.querySelectorAll('.theme-toggle').forEach(b => b.onclick = () => { appearance.theme = appearance.theme === 'dark' ? 'light' : 'dark'; applyAppearance(); });
 document.querySelectorAll('.page-accent-input').forEach(input => input.oninput = () => { appearance.accentColor = input.value; applyAppearance(); });
 
 function record(before, scope = null) { frame().seal(); const recorded = history.record(before, capture(), scope); render(); if (recorded) scheduleSave(); }
-function scheduleSave() { clearTimeout(saveTimer); $('save-status').textContent = 'Сохраняем'; saveTimer = setTimeout(save, 250); }
-async function save() { clearTimeout(saveTimer); if (loading) return; try { await saveProject(project); $('save-status').textContent = 'Сохранено'; } catch { $('save-status').textContent = 'Не удалось сохранить'; if (!saveWarning) { saveWarning = true; message('Сохрани работу в файл', 'Автосохранение недоступно. Нажми «Сохранить работу», чтобы скачать .repix.'); } } }
+function scheduleSave() { clearTimeout(saveTimer); $('save-status').textContent = 'Saving...'; saveTimer = setTimeout(save, 250); }
+async function save() { clearTimeout(saveTimer); if (loading) return; try { await saveProject(project); $('save-status').textContent = 'Saved'; } catch { $('save-status').textContent = 'Save failed'; if (!saveWarning) { saveWarning = true; message('Storage Full', 'Auto-save failed. Please download your work as .repix file.'); } } }
 function clearSelection() { selection = null; }
 function setTool(t) { if (busy || loading) return; finishGesture(); clearSelection(); tool = t; render(); }
 function setColor(c) { color = c.toLowerCase(); $('color').style.background = color; $('hex').value = color; document.querySelectorAll('.swatch').forEach(b => { b.classList.toggle('selected', b.dataset.color === color); b.setAttribute('aria-pressed', b.dataset.color === color); }); }
-function updateHistoryButtons() { $('undo').disabled = !history.available(undoScope); $('redo').disabled = !history.available(undoScope, true); const label = undoScope ? 'Отменить на этом кадре' : 'Отменить последнее действие'; $('undo').title = label + ' (Ctrl+Z)'; $('undo').setAttribute('aria-label', label); }
+function updateHistoryButtons() { $('undo').disabled = !history.available(undoScope); $('redo').disabled = !history.available(undoScope, true); const label = undoScope ? 'Undo for this frame' : 'Undo last action'; $('undo').title = label + ' (Ctrl+Z)'; $('undo').setAttribute('aria-label', label); }
 function render() {
-  draw(canvas, frame(), showOnion && current > 0 ? project.frames[current - 1] : null); draw($('preview'), frame()); $('frame-label').textContent = 'Кадр ' + (current + 1); $('frame-count').textContent = project.frames.length;
+  draw(canvas, frame(), showOnion && current > 0 ? project.frames[current - 1] : null); draw($('preview'), frame()); $('frame-label').textContent = 'Frame ' + (current + 1); $('frame-count').textContent = project.frames.length;
   if (document.activeElement !== $('name')) $('name').value = project.name;
   document.querySelectorAll('.tool').forEach(b => { b.classList.toggle('active', b.dataset.tool === tool); b.setAttribute('aria-pressed', b.dataset.tool === tool); });
-  $('copy-next').disabled = !selection; $('copy-selection').disabled = !selection; $('paste-selection').disabled = !clipboard; $('selection-controls').hidden = !selection;
+  $('copy-next').disabled = !selection; $('copy-selection').disabled = !selection; $('paste-selection').disabled = !clipboard;
+  if (selection) { $('selection-controls').classList.remove('hidden'); } else { $('selection-controls').classList.add('hidden'); }
   updateHistoryButtons(); renderFrames(); drawOverlay();
 }
 const thumbnails = new Map();
@@ -74,24 +113,24 @@ function renderFrames() {
   ids.forEach((id, i) => {
     let rec = thumbnails.get(id);
     if (!rec) {
-      const b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('span'); b.className = 'frame'; b.dataset.frame = id; c.width = c.height = 96; b.append(c, n); b.title = 'Перетаскивай, чтобы поменять порядок';
+      const b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('span'); b.className = 'frame'; b.dataset.frame = id; c.width = c.height = 96; b.append(c, n); b.title = 'Drag to reorder';
       rec = {button: b, canvas: c, label: n, frame: project.frames[i], visible: false, drawn: null}; thumbnails.set(id, rec); list.append(b); thumbObserver.observe(b);
       b.onclick = e => { if (!suppressFrameClick) selectFrame(id); else e.preventDefault(); }; b.onpointerdown = e => startFrameDrag(e, b); b.oncontextmenu = e => e.preventDefault();
     }
-    rec.frame = project.frames[i]; rec.button.classList.toggle('active', i === current); rec.button.setAttribute('aria-label', 'Кадр ' + (i + 1)); rec.button.setAttribute('aria-pressed', i === current); rec.label.textContent = i + 1;
+    rec.frame = project.frames[i]; rec.button.classList.toggle('active', i === current); rec.button.setAttribute('aria-label', 'Frame ' + (i + 1)); rec.button.setAttribute('aria-pressed', i === current); rec.label.className = 'badge'; rec.label.textContent = i + 1;
     if (list.children[i] !== rec.button) list.insertBefore(rec.button, list.children[i] || null);
     if (rec.visible && rec.drawn !== rec.frame) { draw(rec.canvas, rec.frame); rec.drawn = rec.frame; }
   });
-  let add = list.querySelector('.frame-add'); if (!add) { add = document.createElement('button'); add.className = 'frame-add'; add.innerHTML = icon('plus'); add.setAttribute('aria-label', 'Добавить пустой кадр'); add.onclick = () => addFrame(false); } list.append(add);
+  let add = list.querySelector('.frame-add'); if (!add) { add = document.createElement('button'); add.className = 'frame-add'; add.innerHTML = icon('plus'); add.setAttribute('aria-label', 'Add empty frame'); add.onclick = () => addFrame(false); } list.append(add);
 }
 function selectFrame(id) { if (busy || loading) return; finishGesture(); clearSelection(); const i = ids.indexOf(id); if (i < 0) return; current = i; undoScope = id; render(); }
 function drawOverlay() {
   oc.clearRect(0, 0, overlay.width, overlay.height); const scale = overlay.width / project.width, r = gesture?.kind === 'select' ? rect(gesture.start, gesture.last) : selection;
   if (showMirror) {
     oc.save();
-    oc.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#00ff00';
-    oc.lineWidth = 1.5;
-    oc.setLineDash([6, 6]);
+    oc.strokeStyle = appearance.accentColor;
+    oc.lineWidth = 1;
+    oc.setLineDash([4, 4]);
     oc.beginPath();
     oc.moveTo(overlay.width / 2, 0);
     oc.lineTo(overlay.width / 2, overlay.height);
@@ -124,8 +163,8 @@ function flushGesture() {
 function selectionFrom(r, mask = null) { const original = frame(), base = original.clone(), part = extract(original, r, mask); eraseRegion(base, r, mask); return {...r, mask, original, base: base.seal(), part}; }
 async function chooseObject(p) {
   const source = frame(), id = ids[current]; busy = true; document.body.classList.add('busy');
-  try { const r = await graphicsTask('select', {frame: frameWire(source), ...p}); if (ids[current] !== id || frame() !== source) return; clearSelection(); if (r) selection = selectionFrom(r, r.mask); else message('Объект не найден', 'Нажми на рисунок или внутрь замкнутого контура. Соприкасающиеся части выбираются вместе.'); }
-  catch (e) { message('Не удалось выбрать объект', e.message); } finally { busy = false; document.body.classList.remove('busy'); render(); }
+  try { const r = await graphicsTask('select', {frame: frameWire(source), ...p}); if (ids[current] !== id || frame() !== source) return; clearSelection(); if (r) selection = selectionFrom(r, r.mask); else message('Object not found', 'Click on the artwork or inside a closed contour. Connected parts are selected together.'); }
+  catch (e) { message('Failed to select object', e.message); } finally { busy = false; document.body.classList.remove('busy'); render(); }
 }
 canvas.addEventListener('pointerdown', e => {
   if (e.button !== 0 || gesture || busy || loading) return; e.preventDefault(); canvas.focus({preventScroll: true}); undoScope = ids[current]; const p = point(e); hover = p;
@@ -159,7 +198,7 @@ function finishGesture() {
 canvas.addEventListener('pointerup', finishGesture); canvas.addEventListener('lostpointercapture', finishGesture);
 canvas.addEventListener('pointercancel', () => { if (!gesture) return; const g = gesture; gesture = null; if (g.before) project.frames[current] = g.before.project.frames[current]; if (g.kind === 'move') selection = g.originalSelection; render(); });
 
-function addFrame(duplicate) { if (busy || loading) return; finishGesture(); clearSelection(); if (project.frames.length >= MAX_FRAMES) { message('Уже 500 кадров', 'Сохрани анимацию и начни следующую.'); return; } const before = capture(); const next = duplicate ? frame().clone() : new Raster(project.width); if (duplicate && rotationBases.has(frame())) rotationBases.set(next, rotationBases.get(frame())); project.frames.splice(current + 1, 0, next); ids.splice(current + 1, 0, uid()); current++; record(before); thumbnails.get(ids[current])?.button.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
+function addFrame(duplicate) { if (busy || loading) return; finishGesture(); clearSelection(); if (project.frames.length >= MAX_FRAMES) { message('500 frames limit', 'Save your animation and start a new one.'); return; } const before = capture(); const next = duplicate ? frame().clone() : new Raster(project.width); if (duplicate && rotationBases.has(frame())) rotationBases.set(next, rotationBases.get(frame())); project.frames.splice(current + 1, 0, next); ids.splice(current + 1, 0, uid()); current++; record(before); thumbnails.get(ids[current])?.button.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
 $('add-frame').onclick = () => addFrame(false); $('duplicate').onclick = () => addFrame(true);
 $('delete-frame').onclick = () => { if (busy || loading) return; finishGesture(); clearSelection(); const before = capture(); if (project.frames.length === 1) { project.frames[0] = new Raster(project.width); record(before, ids[0]); } else { project.frames.splice(current, 1); ids.splice(current, 1); current = Math.min(current, project.frames.length - 1); record(before); } };
 let drag = null, suppressFrameClick = false;
@@ -197,9 +236,9 @@ function resize() { const area = $('canvas-area'), size = zoom ?? fitSize(); $('
 function changeZoom(direction, anchor) { const a = $('canvas-area'), r = a.getBoundingClientRect(), c = canvas.getBoundingClientRect(), px = anchor?.x ?? r.left + a.clientWidth / 2, py = anchor?.y ?? r.top + a.clientHeight / 2, fx = (px - c.left) / c.width, fy = (py - c.top) / c.height; zoom = Math.max(64, Math.min(16384, Math.round((zoom ?? fitSize()) * (direction > 0 ? 1.2 : 1 / 1.2)))); resize(); const next = canvas.getBoundingClientRect(); a.scrollLeft += next.left + fx * next.width - px; a.scrollTop += next.top + fy * next.height - py; }
 new ResizeObserver(resize).observe($('canvas-area')); $('zoom-in').onclick = () => changeZoom(1); $('zoom-out').onclick = () => changeZoom(-1); $('zoom-fit').onclick = () => { zoom = null; resize(); };
 window.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); if (!e.deltaY || document.querySelector('dialog[open]')) return; changeZoom(e.deltaY < 0 ? 1 : -1, e.target.closest('#canvas-area') ? {x: e.clientX, y: e.clientY} : undefined); }, {passive: false});
-let nameBefore = null; $('name').onfocus = () => { nameBefore = capture(); }; $('name').oninput = e => { project.name = e.target.value; scheduleSave(); }; $('name').onchange = e => { project.name = e.target.value.trim() || 'Моя анимация'; if (nameBefore) record(nameBefore); nameBefore = null; save(); };
+let nameBefore = null; $('name').onfocus = () => { nameBefore = capture(); }; $('name').oninput = e => { project.name = e.target.value; scheduleSave(); }; $('name').onchange = e => { project.name = e.target.value.trim() || 'Untitled Animation'; if (nameBefore) record(nameBefore); nameBefore = null; save(); };
 
-function updatePlayback() { $('pause-preview').innerHTML = icon(playing ? 'pause' : 'play') + (playing ? 'Пауза' : 'Продолжить'); document.querySelectorAll('[data-fps]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.fps) === project.fps)); $('play-position').textContent = `${playIndex + 1} / ${project.frames.length}`; }
+function updatePlayback() { $('pause-preview').innerHTML = icon(playing ? 'pause' : 'play') + (playing ? 'Pause' : 'Resume'); document.querySelectorAll('[data-fps]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.fps) === project.fps)); $('play-position').textContent = `${playIndex + 1} / ${project.frames.length}`; }
 function previewFrame(i) { playIndex = i; draw($('large-preview'), project.frames[i]); $('play-position').textContent = `${i + 1} / ${project.frames.length}`; }
 function animate(time) { if (!playing || !$('preview-dialog').open) return; const i = (startIndex + Math.floor((time - startTime) * project.fps / 1000)) % project.frames.length; if (i !== lastDrawn) { previewFrame(i); lastDrawn = i; } animationRAF = requestAnimationFrame(animate); }
 function resume() { playing = true; startIndex = playIndex; startTime = performance.now(); lastDrawn = -1; cancelAnimationFrame(animationRAF); animationRAF = requestAnimationFrame(animate); updatePlayback(); }
