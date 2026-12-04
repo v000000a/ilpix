@@ -15,4 +15,19 @@ export function surface(frame) {
   while (surfaces.size > MAX_SURFACES) surfaces.delete(surfaces.keys().next().value);
   return cached.canvas;
 }
-export function draw(target, frame) { const source = surface(frame), c = target.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, target.width, target.height); c.drawImage(source, 0, 0, target.width, target.height); }
+export function draw(target, frame, prevFrame = null) {
+  const c = target.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  c.clearRect(0, 0, target.width, target.height);
+
+  if (prevFrame) {
+    const sourcePrev = surface(prevFrame);
+    c.save();
+    c.globalAlpha = 0.3;
+    c.drawImage(sourcePrev, 0, 0, target.width, target.height);
+    c.restore();
+  }
+
+  const source = surface(frame);
+  c.drawImage(source, 0, 0, target.width, target.height);
+}

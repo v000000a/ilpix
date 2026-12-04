@@ -6,9 +6,9 @@ import {draw} from './render.js';
 import {loadProject, saveProject} from './storage.js';
 
 const $ = id => document.getElementById(id), canvas = $('canvas'), overlay = $('overlay'), oc = overlay.getContext('2d');
-const history = new History(), PREFS = 'ilpix.appearance.v1', uid = () => crypto.randomUUID();
+let history = new History(), PREFS = 'repix.appearance.v1', uid = () => crypto.randomUUID();
 let project = newProject(), ids = [uid()], current = 0, tool = 'pencil', color = '#6b5cdb', brush = 8;
-let selection = null, gesture = null, undoScope = null, zoom = null, hover = null, saveTimer, saveWarning = false, drawRAF = 0, loading = true, busy = false;
+let selection = null, gesture = null, undoScope = null, zoom = null, hover = null, saveTimer, saveWarning = false, drawRAF = 0, loading = true, busy = false, showOutline = true, showOnion = false, showMirror = false;
 let playing = false, playIndex = 0, startIndex = 0, startTime = 0, animationRAF = 0, lastDrawn = -1, confirmAction = null, clipboard = null;
 let appearance = {theme: 'light', accentColor: '#536de5'};
 try { const p = JSON.parse(localStorage.getItem(PREFS)); if (['light', 'dark'].includes(p?.theme)) appearance.theme = p.theme; if (/^#[0-9a-f]{6}$/i.test(p?.accentColor)) appearance.accentColor = p.accentColor; } catch {}
@@ -24,8 +24,8 @@ const frame = () => project.frames[current];
 const capture = () => ({project: {...project, frames: project.frames.slice()}, ids: ids.slice(), current: ids[current]});
 const icon = name => `<span class="icon" style="--icon:url('./src/icons/${name}.svg')" aria-hidden="true"></span>`;
 document.querySelectorAll('[data-icon]').forEach(el => { el.classList.add('icon'); el.style.setProperty('--icon', `url('./src/icons/${el.dataset.icon}.svg')`); el.setAttribute('aria-hidden', 'true'); });
-const tools = {pencil: ['Карандаш', 'pencil'], eraser: ['Ластик', 'eraser'], fill: ['Заливка', 'paint-bucket'], picker: ['Пипетка', 'pipette'], line: ['Линия', 'slash'], rect: ['Квадрат', 'square'], ellipse: ['Круг', 'circle'], select: ['Выделение', 'scan'], object: ['Объект', 'scan']};
-const keys = {b: 'pencil', e: 'eraser', g: 'fill', i: 'picker', l: 'line', r: 'rect', u: 'ellipse', m: 'select', w: 'object'};
+const tools = {pencil: ['Карандаш', 'pencil'], eraser: ['Ластик', 'eraser'], fill: ['Заливка', 'paint-bucket'], picker: ['Пипетка', 'pipette'], line: ['Линия', 'slash'], rect: ['Квадрат', 'square'], ellipse: ['Круг', 'circle'], select: ['Выделение', 'scan'], object: ['Объект', 'scan'], text: ['Текст', 'plus']};
+const keys = {b: 'pencil', e: 'eraser', g: 'fill', i: 'picker', l: 'line', r: 'rect', u: 'ellipse', m: 'select', w: 'object', t: 'text'};
 for (const [t, [name, symbol]] of Object.entries(tools)) { const b = document.createElement('button'); b.className = 'tool'; b.dataset.tool = t; b.title = name + ' (' + Object.keys(keys).find(k => keys[k] === t).toUpperCase() + ')'; b.innerHTML = icon(symbol) + `<span>${name}</span>`; b.onclick = () => setTool(t); $('tools').append(b); }
 const colors = ['#252938', '#596070', '#a3a7b2', '#d7d9dc', '#ffffff', '#6b5cdb', '#a698ec', '#536de5', '#56a1dd', '#83d2e1', '#347b67', '#62ad83', '#a2cc87', '#e0e7aa', '#f5dc83', '#eab05e', '#e58a61', '#d45f62', '#e9a0a4', '#916274'];
 for (const c of colors) { const b = document.createElement('button'); b.className = 'swatch'; b.style.background = c; b.dataset.color = c; b.title = c; b.setAttribute('aria-label', 'Цвет ' + c); b.onclick = () => setColor(c); $('palette').append(b); }
@@ -54,13 +54,13 @@ document.querySelectorAll('.page-accent-input').forEach(input => input.oninput =
 
 function record(before, scope = null) { frame().seal(); const recorded = history.record(before, capture(), scope); render(); if (recorded) scheduleSave(); }
 function scheduleSave() { clearTimeout(saveTimer); $('save-status').textContent = 'Сохраняем'; saveTimer = setTimeout(save, 250); }
-async function save() { clearTimeout(saveTimer); if (loading) return; try { await saveProject(project); $('save-status').textContent = 'Сохранено'; } catch { $('save-status').textContent = 'Не удалось сохранить'; if (!saveWarning) { saveWarning = true; message('Сохрани работу в файл', 'Автосохранение недоступно. Нажми «Сохранить работу», чтобы скачать .ilpix.'); } } }
+async function save() { clearTimeout(saveTimer); if (loading) return; try { await saveProject(project); $('save-status').textContent = 'Сохранено'; } catch { $('save-status').textContent = 'Не удалось сохранить'; if (!saveWarning) { saveWarning = true; message('Сохрани работу в файл', 'Автосохранение недоступно. Нажми «Сохранить работу», чтобы скачать .repix.'); } } }
 function clearSelection() { selection = null; }
 function setTool(t) { if (busy || loading) return; finishGesture(); clearSelection(); tool = t; render(); }
 function setColor(c) { color = c.toLowerCase(); $('color').style.background = color; $('hex').value = color; document.querySelectorAll('.swatch').forEach(b => { b.classList.toggle('selected', b.dataset.color === color); b.setAttribute('aria-pressed', b.dataset.color === color); }); }
 function updateHistoryButtons() { $('undo').disabled = !history.available(undoScope); $('redo').disabled = !history.available(undoScope, true); const label = undoScope ? 'Отменить на этом кадре' : 'Отменить последнее действие'; $('undo').title = label + ' (Ctrl+Z)'; $('undo').setAttribute('aria-label', label); }
 function render() {
-  draw(canvas, frame()); draw($('preview'), frame()); $('frame-label').textContent = 'Кадр ' + (current + 1); $('frame-count').textContent = project.frames.length;
+  draw(canvas, frame(), showOnion && current > 0 ? project.frames[current - 1] : null); draw($('preview'), frame()); $('frame-label').textContent = 'Кадр ' + (current + 1); $('frame-count').textContent = project.frames.length;
   if (document.activeElement !== $('name')) $('name').value = project.name;
   document.querySelectorAll('.tool').forEach(b => { b.classList.toggle('active', b.dataset.tool === tool); b.setAttribute('aria-pressed', b.dataset.tool === tool); });
   $('copy-next').disabled = !selection; $('copy-selection').disabled = !selection; $('paste-selection').disabled = !clipboard; $('selection-controls').hidden = !selection;
@@ -87,15 +87,39 @@ function renderFrames() {
 function selectFrame(id) { if (busy || loading) return; finishGesture(); clearSelection(); const i = ids.indexOf(id); if (i < 0) return; current = i; undoScope = id; render(); }
 function drawOverlay() {
   oc.clearRect(0, 0, overlay.width, overlay.height); const scale = overlay.width / project.width, r = gesture?.kind === 'select' ? rect(gesture.start, gesture.last) : selection;
+  if (showMirror) {
+    oc.save();
+    oc.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#00ff00';
+    oc.lineWidth = 1.5;
+    oc.setLineDash([6, 6]);
+    oc.beginPath();
+    oc.moveTo(overlay.width / 2, 0);
+    oc.lineTo(overlay.width / 2, overlay.height);
+    oc.stroke();
+    oc.restore();
+  }
   if (r) { oc.lineWidth = 3; oc.strokeStyle = '#fff'; oc.strokeRect(r.x * scale, r.y * scale, r.w * scale, r.h * scale); oc.lineWidth = 2; oc.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); oc.setLineDash([7, 4]); oc.strokeRect(r.x * scale, r.y * scale, r.w * scale, r.h * scale); oc.setLineDash([]); }
-  if (hover && ['pencil', 'eraser', 'line', 'rect', 'ellipse'].includes(tool) && !busy) { const size = brushPixels(brush, project.width), o = Math.floor((size - 1) / 2), x = (hover.x - o) * scale, y = (hover.y - o) * scale; oc.strokeStyle = '#fff'; oc.lineWidth = 3; oc.strokeRect(x, y, size * scale, size * scale); oc.strokeStyle = '#20252b'; oc.lineWidth = 1.5; oc.strokeRect(x, y, size * scale, size * scale); }
+  if (showOutline && hover && ['pencil', 'eraser', 'line', 'rect', 'ellipse'].includes(tool) && !busy) {
+    const size = brushPixels(brush, project.width), o = Math.floor((size - 1) / 2), x = (hover.x - o) * scale, y = (hover.y - o) * scale;
+    oc.strokeStyle = '#fff'; oc.lineWidth = 3; oc.strokeRect(x, y, size * scale, size * scale); oc.strokeStyle = '#20252b'; oc.lineWidth = 1.5; oc.strokeRect(x, y, size * scale, size * scale);
+    if (showMirror) {
+      const mx = (project.width - 1 - hover.x - o) * scale;
+      oc.strokeStyle = '#fff'; oc.lineWidth = 3; oc.strokeRect(mx, y, size * scale, size * scale); oc.strokeStyle = '#20252b'; oc.lineWidth = 1.5; oc.strokeRect(mx, y, size * scale, size * scale);
+    }
+  }
 }
 function point(e, clamp = true) { const r = canvas.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * project.width), y = Math.floor((e.clientY - r.top) / r.height * project.height); return clamp ? {x: Math.max(0, Math.min(project.width - 1, x)), y: Math.max(0, Math.min(project.height - 1, y))} : {x, y}; }
 function queueDraw() { if (drawRAF) return; drawRAF = requestAnimationFrame(() => { drawRAF = 0; flushGesture(); draw(canvas, frame()); drawOverlay(); }); }
 function flushGesture() {
   if (!gesture?.pending) return; const g = gesture, p = g.pending; g.pending = null;
   if (g.kind === 'move') project.frames[current] = paste(selection.base, selection.part, selection);
-  else if (['line', 'rect', 'ellipse'].includes(g.kind)) { project.frames[current] = g.source.clone(); shape(frame(), g.start, p, rgba(color), g.kind, brushPixels(brush, project.width)); }
+  else if (['line', 'rect', 'ellipse'].includes(g.kind)) {
+    project.frames[current] = g.source.clone();
+    shape(frame(), g.start, p, rgba(color), g.kind, brushPixels(brush, project.width));
+    if (showMirror) {
+      shape(frame(), {x: project.width - 1 - g.start.x, y: g.start.y}, {x: project.width - 1 - p.x, y: p.y}, rgba(color), g.kind, brushPixels(brush, project.width));
+    }
+  }
 }
 function selectionFrom(r, mask = null) { const original = frame(), base = original.clone(), part = extract(original, r, mask); eraseRegion(base, r, mask); return {...r, mask, original, base: base.seal(), part}; }
 async function chooseObject(p) {
@@ -113,15 +137,15 @@ canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId); drawOverlay(); return;
   }
   clearSelection(); const before = capture(), source = frame(); project.frames[current] = source.clone(); gesture = {kind: tool, start: p, last: p, before, source, pointer: e.pointerId}; canvas.setPointerCapture(e.pointerId);
-  if (tool === 'fill') { fill(frame(), p.x, p.y, rgba(color)); finishGesture(); }
-  else if (tool === 'pencil' || tool === 'eraser') { dot(frame(), p.x, p.y, tool === 'eraser' ? 0 : rgba(color), brushPixels(brush, project.width)); queueDraw(); }
+  if (tool === 'fill') { fill(frame(), p.x, p.y, rgba(color)); if (showMirror) fill(frame(), project.width - 1 - p.x, p.y, rgba(color)); finishGesture(); }
+  else if (tool === 'pencil' || tool === 'eraser') { const c = tool === 'eraser' ? 0 : rgba(color), sz = brushPixels(brush, project.width); dot(frame(), p.x, p.y, c, sz); if (showMirror) dot(frame(), project.width - 1 - p.x, p.y, c, sz); queueDraw(); }
   else { gesture.pending = p; queueDraw(); }
 });
 canvas.addEventListener('pointermove', e => {
   const p = point(e); hover = p; if (!gesture) { drawOverlay(); return; } const g = gesture;
   if (g.kind === 'select') { g.last = p; drawOverlay(); return; }
   if (g.kind === 'move') { const q = point(e, false), s = g.originalSelection; selection = {...s, x: Math.max(0, Math.min(project.width - s.w, s.x + q.x - g.start.x)), y: Math.max(0, Math.min(project.height - s.h, s.y + q.y - g.start.y))}; g.pending = p; }
-  else if (g.kind === 'pencil' || g.kind === 'eraser') { line(frame(), g.last, p, g.kind === 'eraser' ? 0 : rgba(color), brushPixels(brush, project.width)); g.last = p; }
+  else if (g.kind === 'pencil' || g.kind === 'eraser') { const c = g.kind === 'eraser' ? 0 : rgba(color), sz = brushPixels(brush, project.width); line(frame(), g.last, p, c, sz); if (showMirror) line(frame(), {x: project.width - 1 - g.last.x, y: g.last.y}, {x: project.width - 1 - p.x, y: p.y}, c, sz); g.last = p; }
   else g.pending = p;
   queueDraw();
 });
@@ -215,13 +239,45 @@ async function rotateStep(delta) {
 $('rotate-minus').onclick = () => rotateStep(-1);
 $('rotate-plus').onclick = () => rotateStep(1);
 
-$('reset-project').onclick = () => { if (busy || loading) return; finishGesture(); ask('Сбросить всё?', 'Начнём с чистого холста 1024×1024. Скачай работу, если хочешь её сохранить.', 'Сбросить', () => { const before = capture(); clearSelection(); project = newProject(); ids = [uid()]; current = 0; undoScope = null; record(before); save(); }); };
+$('toggle-outline').onclick = () => {
+  showOutline = !showOutline;
+  $('toggle-outline').classList.toggle('active', showOutline);
+  drawOverlay();
+};
+
+$('toggle-onion').onclick = () => {
+  showOnion = !showOnion;
+  $('toggle-onion').classList.toggle('active', showOnion);
+  render();
+};
+
+$('toggle-mirror').onclick = () => {
+  showMirror = !showMirror;
+  $('toggle-mirror').classList.toggle('active', showMirror);
+};
+
+$('canvas-size').onchange = () => {
+  const size = Number($('canvas-size').value);
+  if (size === project.width) return;
+  ask('Изменить размер холста?', `Все текущие рисунки будут сброшены. Новый размер: ${size}x${size}. Сохрани работу перед изменением.`, 'Изменить', () => {
+    const before = capture();
+    project.width = project.height = size;
+    project.frames = [new Raster(size)];
+    ids = [uid()];
+    current = 0;
+    history = new History();
+    render();
+    save();
+  });
+};
+
+$('reset-project').onclick = () => { if (busy || loading) return; finishGesture(); ask('Сбросить всё?', 'Начнём с чистого холста. Скачай работу, если хочешь её сохранить.', 'Сбросить', () => { const size = Number($('canvas-size').value) || DEFAULT_SIZE; const before = capture(); clearSelection(); project = newProject(size); ids = [uid()]; current = 0; undoScope = null; record(before); save(); }); };
 function replaceProject(next) { const before = capture(); clearSelection(); project = next; ids = project.frames.map(uid); current = 0; undoScope = null; record(before); save(); }
 $('import-project').onclick = () => { if (busy || loading) return; finishGesture(); $('project-file').value = ''; $('project-file').click(); };
 $('project-file').onchange = async e => { const file = e.target.files?.[0]; if (!file) return; busy = true; try { if (file.size > 64 * 1024 * 1024) throw new Error('Файл слишком большой. Максимум — 64 МБ.'); const next = fromProjectWire(await exportTask('import', await file.text())); ask('Загрузить работу?', 'Открыть «' + next.name + '» вместо текущей работы? Текущую можно сначала сохранить.', 'Загрузить', () => replaceProject(next)); } catch (error) { message('Не получилось загрузить', error.message); } finally { busy = false; } };
-function download(data, type, extension) { const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type})), a = document.createElement('a'); a.href = url; a.download = (project.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 60) || 'ilpix') + extension; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); }
+function download(data, type, extension) { const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type})), a = document.createElement('a'); a.href = url; a.download = (project.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 60) || 'repix') + extension; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); }
 async function exportFile(task, button, type, extension) { if (loading) return; finishGesture(); const old = button.innerHTML; button.disabled = true; button.textContent = 'Сохраняем…'; try { const result = await exportTask(task, projectWire(project), progress => { button.textContent = Math.round(progress * 100) + '%'; }); download(result, type, extension); } catch (error) { message('Не удалось сохранить', error.message); } finally { button.disabled = false; button.innerHTML = old; } }
-$('export-project').onclick = () => exportFile('export', $('export-project'), 'application/json', '.ilpix'); $('export-gif').onclick = () => exportFile('gif', $('export-gif'), 'image/gif', '.gif');
+$('export-project').onclick = () => exportFile('export', $('export-project'), 'application/json', '.repix'); $('export-gif').onclick = () => exportFile('gif', $('export-gif'), 'image/gif', '.gif');
 
 document.addEventListener('keydown', e => {
   if (e.target.matches('input,textarea,select') || loading || busy) return;
@@ -238,5 +294,5 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('pagehide', () => { finishGesture(); save(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { finishGesture(); save(); if ($('preview-dialog').open) pause(); } });
 setColor(color); applyAppearance(); render(); resize();
-try { let saved = await loadProject(); if (saved && saved.width !== DEFAULT_SIZE) saved = fromProjectWire(await graphicsTask('migrate', projectWire(saved))); if (saved) { project = saved; ids = project.frames.map(uid); } } catch (error) { message('Не удалось открыть автосохранение', error.message); }
+try { let saved = await loadProject(); if (saved && saved.width !== DEFAULT_SIZE) saved = fromProjectWire(await graphicsTask('migrate', projectWire(saved))); if (saved) { project = saved; ids = project.frames.map(uid); if ($('canvas-size')) $('canvas-size').value = project.width; } } catch (error) { message('Не удалось открыть автосохранение', error.message); }
 loading = false; render(); scheduleSave();

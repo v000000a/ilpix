@@ -78,6 +78,25 @@ export function resizeFrame(frame, size) {
   else for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const v = frame.get(Math.floor(x * ratio), Math.floor(y * ratio)); if (v) out.set(x, y, v); }
   return out.seal();
 }
+export function drawText(f, x, y, text, font = 'monospace', color = 0xffffffff, fontSize = 16) {
+  const c = document.createElement('canvas');
+  c.width = f.width; c.height = f.height;
+  const ctx = c.getContext('2d');
+  ctx.font = `${fontSize}px ${font}`;
+  ctx.fillStyle = '#' + (color >>> 8).toString(16).padStart(6, '0');
+  ctx.textBaseline = 'top';
+  ctx.fillText(text, x, y);
+  const imgData = ctx.getImageData(0, 0, f.width, f.height);
+  const data = new Uint32Array(imgData.data.buffer);
+  for (let j = 0; j < f.height; j++) {
+    for (let i = 0; i < f.width; i++) {
+      const idx = j * f.width + i;
+      if (imgData.data[idx * 4 + 3] > 128) {
+        f.set(i, j, color);
+      }
+    }
+  }
+}
 export function rotateFrame(frame, degrees) {
   const angle = ((degrees % 360) + 360) % 360; if (!angle) return frame.clone();
   const out = new Raster(frame.width, frame.height), a = angle * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a), cx = (frame.width - 1) / 2, cy = (frame.height - 1) / 2;

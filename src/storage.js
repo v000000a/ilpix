@@ -1,12 +1,12 @@
 import {projectWire, fromProjectWire, unpackProject} from './model.js';
 const database = new Promise((resolve, reject) => {
-  const request = indexedDB.open('ilpix', 1);
+  const request = indexedDB.open('repix', 1);
   request.onupgradeneeded = () => request.result.createObjectStore('projects');
   request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
 });
 export async function loadProject() {
   try { const db = await database, saved = await new Promise((resolve, reject) => { const r = db.transaction('projects').objectStore('projects').get('current'); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); }); if (saved?.kind === 'tiles-v2') return fromProjectWire(saved.project); } catch {}
-  try { const previous = localStorage.getItem('ilpix.project.v1'); if (previous) return unpackProject(JSON.parse(previous)); } catch {}
+  try { const previous = localStorage.getItem('repix.project.v1'); if (previous) return unpackProject(JSON.parse(previous)); } catch {}
   return null;
 }
 let lastWrite = Promise.resolve();

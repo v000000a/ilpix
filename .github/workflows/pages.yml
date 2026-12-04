@@ -1,4 +1,4 @@
-name: Publish ilpix
+name: Publish repix
 on:
   push:
     branches: [main]
