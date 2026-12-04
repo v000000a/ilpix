@@ -3,7 +3,7 @@ export const SIZES = [32, 64, 128, 256, 512, 1024];
 export const RATES = [6, 12, 24, 30, 60, 120];
 export const DEFAULT_SIZE = 1024;
 export const MAX_FRAMES = 500;
-export function newProject(size = DEFAULT_SIZE) { return {format: 'repix', version: 2, width: size, height: size, name: 'Моя анимация', fps: 12, frames: [new Raster(size)]}; }
+export function newProject(size = DEFAULT_SIZE) { return {format: 'repix', version: 2, width: size, height: size, name: 'Untitled Animation', fps: 12, frames: [new Raster(size)]}; }
 export function projectWire(p) { return {...p, frames: p.frames.map(f => ({width: f.width, height: f.height, tiles: [...f.tiles]}))}; }
 export function packProject(p) {
   const palette = [null], indices = new Map();
@@ -23,11 +23,11 @@ export function packProject(p) {
   });
   return {format: 'repix', version: 2, width: p.width, height: p.height, name: p.name, fps: p.fps, palette, frames};
 }
-function invalid() { throw new Error('Файл repix повреждён или имеет неподдерживаемый формат.'); }
+function invalid() { throw new Error('File repix is damaged or has unsupported format.'); }
 export function unpackProject(p) {
   if (!p || p.format !== 'repix' || ![1, 2].includes(p.version) || !SIZES.includes(p.width) || p.height !== p.width || typeof p.name !== 'string' || !RATES.includes(p.fps) || !Array.isArray(p.frames) || !p.frames.length || p.frames.length > MAX_FRAMES) invalid();
   let totalTiles = 0;
-  const countTiles = () => { if (++totalTiles > 32768) throw new Error('Работа слишком большая для этого редактора.'); };
+  const countTiles = () => { if (++totalTiles > 32768) throw new Error('Work too large for this editor.'); };
   let frames;
   if (p.version === 1) {
     frames = p.frames.map(data => {
@@ -52,7 +52,7 @@ export function unpackProject(p) {
       return f;
     });
   }
-  return {format: 'repix', version: 2, width: p.width, height: p.height, name: p.name.slice(0, 60) || 'Моя анимация', fps: p.fps, frames};
+  return {format: 'repix', version: 2, width: p.width, height: p.height, name: p.name.slice(0, 60) || 'Untitled Animation', fps: p.fps, frames};
 }
 export function fromProjectWire(p) { return {...p, frames: p.frames.map(f => new Raster(f.width, f.height, f.tiles))}; }
 export function brushPixels(label, size) { return Math.max(1, Math.round((1 + (Math.max(8, Math.min(16, label)) - 8) * 7 / 8) * size / 64)); }
