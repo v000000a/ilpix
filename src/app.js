@@ -16,7 +16,7 @@ try { const p = JSON.parse(localStorage.getItem(PREFS)); if (['light', 'dark'].i
 function makeWorker() {
   const worker = new Worker(new URL('./worker.js', import.meta.url), {type: 'module'}), pending = new Map(); let seq = 0;
   worker.onmessage = ({data}) => { const p = pending.get(data.id); if (!p) return; if (data.progress !== undefined) { p.progress?.(data.progress); return; } pending.delete(data.id); data.error ? p.reject(new Error(data.error)) : p.resolve(data.result); };
-  worker.onerror = () => { for (const p of pending.values()) p.reject(new Error('Не удалось завершить обработку. Сохрани работу и обнови страницу.')); pending.clear(); };
+  worker.onerror = () => { for (const p of pending.values()) p.reject(new Error('Failed to complete the task. Save your work and reload the page.')); pending.clear(); };
   return (task, data, progress) => new Promise((resolve, reject) => { const id = ++seq; pending.set(id, {resolve, reject, progress}); worker.postMessage({id, task, data}); });
 }
 const graphicsTask = makeWorker(), exportTask = makeWorker();
@@ -98,7 +98,13 @@ function setTool(t) { if (busy || loading) return; finishGesture(); clearSelecti
 function setColor(c) { color = c.toLowerCase(); $('color').style.background = color; $('hex').value = color; document.querySelectorAll('.swatch').forEach(b => { b.classList.toggle('selected', b.dataset.color === color); b.setAttribute('aria-pressed', b.dataset.color === color); }); }
 function updateHistoryButtons() { $('undo').disabled = !history.available(undoScope); $('redo').disabled = !history.available(undoScope, true); const label = undoScope ? 'Undo for this frame' : 'Undo last action'; $('undo').title = label + ' (Ctrl+Z)'; $('undo').setAttribute('aria-label', label); }
 function render() {
-  draw(canvas, frame(), showOnion && current > 0 ? project.frames[current - 1] : null); draw($('preview'), frame()); $('frame-label').textContent = 'Frame ' + (current + 1); $('frame-count').textContent = project.frames.length;
+  draw(canvas, frame(), showOnion && current > 0 ? project.frames[current - 1] : null);
+  const preview = $('preview');
+  preview.width = project.width;
+  preview.height = project.height;
+  draw(preview, frame());
+  $('frame-label').textContent = 'Frame ' + (current + 1);
+  $('frame-count').textContent = project.frames.length;
   if (document.activeElement !== $('name')) $('name').value = project.name;
   document.querySelectorAll('.tool').forEach(b => { b.classList.toggle('active', b.dataset.tool === tool); b.setAttribute('aria-pressed', b.dataset.tool === tool); });
   $('copy-next').disabled = !selection; $('copy-selection').disabled = !selection; $('paste-selection').disabled = !clipboard;
@@ -210,7 +216,7 @@ function endFrameDrag() { const d = cleanDrag(); if (!d) return; if (d.active &&
 function cancelFrameDrag() { cleanDrag(); renderFrames(); }
 
 $('copy-next').onclick = () => {
-  if (busy) return; finishGesture(); if (!selection) return; const isNew = current === project.frames.length - 1; if (isNew && project.frames.length >= MAX_FRAMES) { message('Уже 500 кадров', 'Сохрани анимацию и начни следующую.'); return; }
+  if (busy) return; finishGesture(); if (!selection) return; const isNew = current === project.frames.length - 1; if (isNew && project.frames.length >= MAX_FRAMES) { message('500 frame limit', 'Save the animation and start the next one.'); return; }
   const before = capture(), s = selection; if (isNew) { project.frames.push(frame().clone()); ids.push(uid()); } current++;
   const original = frame(); let base = original;
   // Only remove the old object when the target is an exact clone of its source.
@@ -239,7 +245,7 @@ window.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault
 let nameBefore = null; $('name').onfocus = () => { nameBefore = capture(); }; $('name').oninput = e => { project.name = e.target.value; scheduleSave(); }; $('name').onchange = e => { project.name = e.target.value.trim() || 'Untitled Animation'; if (nameBefore) record(nameBefore); nameBefore = null; save(); };
 
 function updatePlayback() { $('pause-preview').innerHTML = icon(playing ? 'pause' : 'play') + (playing ? 'Pause' : 'Resume'); document.querySelectorAll('[data-fps]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.fps) === project.fps)); $('play-position').textContent = `${playIndex + 1} / ${project.frames.length}`; }
-function previewFrame(i) { playIndex = i; draw($('large-preview'), project.frames[i]); $('play-position').textContent = `${i + 1} / ${project.frames.length}`; }
+function previewFrame(i) { playIndex = i; const lp = $('large-preview'); lp.width = project.width; lp.height = project.height; draw(lp, project.frames[i]); $('play-position').textContent = `${i + 1} / ${project.frames.length}`; }
 function animate(time) { if (!playing || !$('preview-dialog').open) return; const i = (startIndex + Math.floor((time - startTime) * project.fps / 1000)) % project.frames.length; if (i !== lastDrawn) { previewFrame(i); lastDrawn = i; } animationRAF = requestAnimationFrame(animate); }
 function resume() { playing = true; startIndex = playIndex; startTime = performance.now(); lastDrawn = -1; cancelAnimationFrame(animationRAF); animationRAF = requestAnimationFrame(animate); updatePlayback(); }
 function pause() { playing = false; cancelAnimationFrame(animationRAF); updatePlayback(); }
@@ -272,7 +278,7 @@ async function rotateStep(delta) {
     rotationBases.set(rotated, {source: base.source, angle});
     project.frames[current] = rotated;
     record(before, ids[current]);
-  } catch (error) { message('Не удалось повернуть', error.message); }
+  } catch (error) { message('Rotation failed', error.message); }
   finally { busy = false; $('rotate-minus').disabled = $('rotate-plus').disabled = false; drawOverlay(); }
 }
 $('rotate-minus').onclick = () => rotateStep(-1);
@@ -316,12 +322,12 @@ $('canvas-size').onchange = () => {
   });
 };
 
-$('reset-project').onclick = () => { if (busy || loading) return; finishGesture(); ask('Сбросить всё?', 'Начнём с чистого холста. Скачай работу, если хочешь её сохранить.', 'Сбросить', () => { const size = Number($('canvas-size').value) || DEFAULT_SIZE; const before = capture(); clearSelection(); project = newProject(size); ids = [uid()]; current = 0; undoScope = null; record(before); save(); }); };
+$('reset-project').onclick = () => { if (busy || loading) return; finishGesture(); ask('Reset everything?', 'Start with a clean canvas. Download the work if you want to keep it.', 'Reset', () => { const size = Number($('canvas-size').value) || DEFAULT_SIZE; const before = capture(); clearSelection(); project = newProject(size); ids = [uid()]; current = 0; undoScope = null; record(before); save(); }); };
 function replaceProject(next) { const before = capture(); clearSelection(); project = next; ids = project.frames.map(uid); current = 0; undoScope = null; record(before); save(); }
 $('import-project').onclick = () => { if (busy || loading) return; finishGesture(); $('project-file').value = ''; $('project-file').click(); };
-$('project-file').onchange = async e => { const file = e.target.files?.[0]; if (!file) return; busy = true; try { if (file.size > 64 * 1024 * 1024) throw new Error('Файл слишком большой. Максимум — 64 МБ.'); const next = fromProjectWire(await exportTask('import', await file.text())); ask('Загрузить работу?', 'Открыть «' + next.name + '» вместо текущей работы? Текущую можно сначала сохранить.', 'Загрузить', () => replaceProject(next)); } catch (error) { message('Не получилось загрузить', error.message); } finally { busy = false; } };
+$('project-file').onchange = async e => { const file = e.target.files?.[0]; if (!file) return; busy = true; try { if (file.size > 64 * 1024 * 1024) throw new Error('File is too large. Maximum is 64 MB.'); const next = fromProjectWire(await exportTask('import', await file.text())); ask('Load project?', 'Open «' + next.name + '» instead of the current work? Save the current work first.', 'Load', () => replaceProject(next)); } catch (error) { message('Could not load project', error.message); } finally { busy = false; } };
 function download(data, type, extension) { const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type})), a = document.createElement('a'); a.href = url; a.download = (project.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 60) || 'repix') + extension; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); }
-async function exportFile(task, button, type, extension) { if (loading) return; finishGesture(); const old = button.innerHTML; button.disabled = true; button.textContent = 'Сохраняем…'; try { const result = await exportTask(task, projectWire(project), progress => { button.textContent = Math.round(progress * 100) + '%'; }); download(result, type, extension); } catch (error) { message('Не удалось сохранить', error.message); } finally { button.disabled = false; button.innerHTML = old; } }
+async function exportFile(task, button, type, extension) { if (loading) return; finishGesture(); const old = button.innerHTML; button.disabled = true; button.textContent = 'Saving…'; try { const result = await exportTask(task, projectWire(project), progress => { button.textContent = Math.round(progress * 100) + '%'; }); download(result, type, extension); } catch (error) { message('Export failed', error.message); } finally { button.disabled = false; button.innerHTML = old; } }
 $('export-project').onclick = () => exportFile('export', $('export-project'), 'application/json', '.repix'); $('export-gif').onclick = () => exportFile('gif', $('export-gif'), 'image/gif', '.gif');
 
 document.addEventListener('keydown', e => {
