@@ -153,7 +153,7 @@ function drawOverlay() {
     }
   }
 }
-function point(e, clamp = true) { const r = canvas.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * project.width), y = Math.floor((e.clientY - r.top) / r.height * project.height); if (x < 0 || y < 0 || x >= project.width || y >= project.height) return null; if (clamp) return {x: Math.max(0, Math.min(project.width - 1, x)), y: Math.max(0, Math.min(project.height - 1, y))}; return {x: Math.max(0, Math.min(project.width - 1, x)), y: Math.max(0, Math.min(project.height - 1, y))}; }
+function point(e, clamp = true) { const wrap = $('canvas-wrap'); const r = wrap.getBoundingClientRect(); const x = Math.floor((e.clientX - r.left) / r.width * project.width); const y = Math.floor((e.clientY - r.top) / r.height * project.height); if (x < 0 || y < 0 || x >= project.width || y >= project.height) return null; if (clamp) return {x: Math.max(0, Math.min(project.width - 1, x)), y: Math.max(0, Math.min(project.height - 1, y))}; return {x: Math.max(0, Math.min(project.width - 1, x)), y: Math.max(0, Math.min(project.height - 1, y))}; }
 function queueDraw() { if (drawRAF) return; drawRAF = requestAnimationFrame(() => { drawRAF = 0; flushGesture(); draw(canvas, frame()); drawOverlay(); }); }
 function flushGesture() {
   if (!gesture?.pending) return; const g = gesture, p = g.pending; g.pending = null;
@@ -301,7 +301,7 @@ $('toggle-mirror').onclick = () => {
   $('toggle-mirror').classList.toggle('active', showMirror);
 };
 
-$('canvas-size').oninput = e => { $('canvas-size-value').textContent = e.target.value; };
+$('canvas-size').oninput = e => { const v = e.target.value; $('canvas-size-value').textContent = `${v} × ${v}`; };
 $('canvas-size').onchange = () => {
   const size = Number($('canvas-size').value);
   if (size === project.width) return;
@@ -316,15 +316,19 @@ $('canvas-size').onchange = () => {
         if (x < size && y < size) project.frames[0].set(x, y, v);
       });
     }
+    // Update canvas element dimensions to match new project size
+    canvas.width = size;
+    canvas.height = size;
     ids = [uid()];
     current = 0;
     history = new History();
     render();
+    resize();
     save();
   });
 };
 
-$('reset-project').onclick = () => { if (busy || loading) return; finishGesture(); ask('Reset everything?', 'Start with a clean canvas. Download the work if you want to keep it.', 'Reset', () => { const size = Number($('canvas-size').value) || DEFAULT_SIZE; const before = capture(); clearSelection(); project = newProject(size); ids = [uid()]; current = 0; undoScope = null; record(before); save(); }); };
+$('reset-project').onclick = () => { if (busy || loading) return; finishGesture(); ask('Reset everything?', 'Start with a clean canvas. Download the work if you want to keep it.', 'Reset', () => { const size = Number($('canvas-size').value) || DEFAULT_SIZE; const before = capture(); clearSelection(); project = newProject(size); canvas.width = size; canvas.height = size; ids = [uid()]; current = 0; undoScope = null; record(before); resize(); save(); }); };
 function replaceProject(next) { const before = capture(); clearSelection(); project = next; ids = project.frames.map(uid); current = 0; undoScope = null; record(before); save(); }
 $('import-project').onclick = () => { if (busy || loading) return; finishGesture(); $('project-file').value = ''; $('project-file').click(); };
 $('project-file').onchange = async e => { const file = e.target.files?.[0]; if (!file) return; busy = true; try { if (file.size > 64 * 1024 * 1024) throw new Error('File is too large. Maximum is 64 MB.'); const next = fromProjectWire(await exportTask('import', await file.text())); ask('Load project?', 'Open «' + next.name + '» instead of the current work? Save the current work first.', 'Load', () => replaceProject(next)); } catch (error) { message('Could not load project', error.message); } finally { busy = false; } };
@@ -347,5 +351,5 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('pagehide', () => { finishGesture(); save(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { finishGesture(); save(); if ($('preview-dialog').open) pause(); } });
 setColor(color); applyAppearance(); render(); resize();
-try { let saved = await loadProject(); if (saved && saved.width !== DEFAULT_SIZE) saved = fromProjectWire(await graphicsTask('migrate', projectWire(saved))); if (saved) { project = saved; ids = project.frames.map(uid); if ($('canvas-size')) { $('canvas-size').value = project.width; $('canvas-size-value').textContent = project.width; } } } catch (error) { message('Failed to open autosave', error.message); }
+try { let saved = await loadProject(); if (saved && saved.width !== DEFAULT_SIZE) saved = fromProjectWire(await graphicsTask('migrate', projectWire(saved))); if (saved) { project = saved; ids = project.frames.map(uid); if ($('canvas-size')) { $('canvas-size').value = project.width; $('canvas-size-value').textContent = `${project.width} × ${project.width}`; } } } catch (error) { message('Failed to open autosave', error.message); }
 loading = false; render(); scheduleSave();
