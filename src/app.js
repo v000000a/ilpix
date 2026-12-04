@@ -299,10 +299,15 @@ $('canvas-size').oninput = e => { $('canvas-size-value').textContent = e.target.
 $('canvas-size').onchange = () => {
   const size = Number($('canvas-size').value);
   if (size === project.width) return;
-  ask('Изменить размер холста?', `Все текущие рисунки будут сброшены. Новый размер: ${size}x${size}. Сохрани работу перед изменением.`, 'Изменить', () => {
+  ask('Change canvas size?', `All current drawings will be cleared. Save your work before changing.`, 'Change', () => {
     const before = capture();
+    const oldWidth = project.width;
     project.width = project.height = size;
+    // Crop/preserve content that fits within new size
     project.frames = [new Raster(size)];
+    project.frames[0].forEach((v, x, y) => {
+      if (x < size && y < size) project.frames[0].set(x, y, v);
+    });
     ids = [uid()];
     current = 0;
     history = new History();
