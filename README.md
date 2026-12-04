@@ -1,38 +1,38 @@
 # repix
 
-Пиксельный редактор 1024×1024 для рисования и анимации. Работает локально и на GitHub Pages, без сборки и внешних сервисов.
+A pixel-art editor with a 1024×1024 canvas for drawing and animating. Works both locally and on GitHub Pages without any compilation or external tools.
 
-## Запуск
+## Run
 
-Node.js 24: `npm start`, затем открыть http://127.0.0.1:4173. Другой порт задаётся переменной окружения `PORT`.
+Node.js 24: `npm start`, then open http://127.0.0.1:4173. For other ports, set the environment variable `PORT`.
 
-## Управление
+## Controls
 
-- Карандаш B, ластик E, заливка G, пипетка I, линия L, квадрат R, круг U, выделение M, выбор объекта по клику W.
-- «Объект» выбирает связный рисунок разных цветов или замкнутый контур. Касающиеся части выбираются вместе; это геометрическое выделение, без ИИ.
-- Ctrl+C и Ctrl+V копируют выделенный участок между кадрами в текущем редакторе.
-- Размер кисти в интерфейсе — от 8 до 16, по умолчанию 8. Видимая толщина соответствует прежним 1–8 на холсте 64×64. Контур на холсте показывает точную область кисти.
-- Кнопки −1° и +1° сразу поворачивают текущий кадр вокруг центра холста. При последовательных нажатиях угол рассчитывается от неизменённого исходника; части за краями холста обрезаются. Копии сохраняют исходник и угол до дальнейшего редактирования.
-- Выделение можно перетаскивать и двигать стрелками; Shift + стрелка сдвигает на 16 пикселей. Enter применяет перемещение, Escape отменяет его.
-- «В следующий кадр» копирует выделение. При отсутствии следующего кадра создаётся копия текущего.
-- Кадры переставляются перетаскиванием; на сенсорном экране сначала удерживайте кадр.
-- После клика по холсту или кадру Ctrl+Z отменяет рисование только этого кадра. После клика по другим областям — последнее действие всего проекта. Кнопки отмены сохраняют выбранный контекст. Ctrl+Shift+Z / Ctrl+Y повторяют действие.
-- Ctrl + колесо масштабирует холст, не страницу. Кнопка с процентом вписывает холст в доступную область.
-- «Смотреть» открывает окно анимации с паузой и выбором 6, 12, 24, 30, 60 или 120 fps. Пробел запускает просмотр / переключает паузу.
-- По умолчанию синее оформление; кнопка «Цвет страницы» с цветным кругом рядом с переключателем светлой/тёмной темы позволяет выбрать свой цвет страницы. Выбор сохраняется и доступен также в окне просмотра. Предпросмотр и GIF используют полное разрешение 1024×1024.
+- Brush - B, Eraser - E, Fill - G, Eyedropper - I, Line - L, Rectangle - R, Circle - U, Selection - M, Object Selection - W.
+- "Object" selects a connected drawing of different colors or a closed outline. Touching parts are selected together; this is geometric selection, without AI.
+- Ctrl+C and Ctrl+V copy the selected area between frames in the current editor.
+- The brush size in the interface ranges from 8 to 16, defaulting to 8. The visible thickness corresponds to the legacy 1–8 scale on a 64×64 canvas. The outline on the canvas shows the exact brush area.
+- The −1° and +1° buttons immediately rotate the current frame around the center of the canvas. On consecutive clicks, the angle is calculated from the unmodified original; parts extending beyond the canvas edges are cropped. Copies preserve the original and angle until further editing.
+- Selections can be dragged and moved with the arrow keys; Shift + Arrow shifts by 16 pixels. Enter applies the move, and Escape cancels it.
+- "Copy to Next" copies the selection to the next frame. If no next frame exists, a copy of the current frame is created.
+- Frames can be reordered by dragging; on a touch screen, press and hold the frame first.
+- After clicking on the canvas or a frame, Ctrl+Z undoes drawing only for that specific frame. After clicking on other areas, it undoes the last action across the entire project. The undo buttons preserve the selected context. Ctrl+Shift+Z / Ctrl+Y redoes the action.
+- Ctrl + Scroll zooms the canvas, not the page. The percentage button fits the canvas into the available space.
+- "Preview" opens an animation window with pause controls and frame rate options of 6, 12, 24, 30, 60, or 120 fps. Spacebar starts playback / toggles pause.
+- The default theme is blue; the "Page Color" button with a colored circle next to the light/dark theme toggle lets you choose a custom page color. The choice is saved and is also available in the preview window. Both the preview and GIF export use the full 1024×1024 resolution.
 
-Последняя работа автоматически сохраняется в IndexedDB этого браузера и адреса. Старое автосохранение из localStorage читается и переносится без удаления оригинала. Пустые кадры и копии используют разреженные блоки пикселей; при редактировании копируются только изменённые блоки. Миниатюры обновляются только для видимых кадров, а экспорт, выделение объекта и поворот выполняются в Web Worker. Скачивайте важные работы через «Сохранить работу»; файл `.repix` можно снова открыть через «Загрузить». Очистка данных браузера удаляет автосохранение. Локальный сайт и опубликованный адрес имеют отдельное хранилище.
+The latest work is automatically saved in IndexedDB for this browser and URL. Legacy autosaves from localStorage are read and migrated without deleting the original. Empty frames and copies use sparse pixel blocks; when editing, only modified blocks are copied. Thumbnails update only for visible frames, while export, object selection, and rotation run in a Web Worker. Download important projects via "Save Project"; `.repix` files can be reopened via "Load". Clearing browser data deletes autosaves. The local site and the published URL maintain separate storage.
 
-## Форматы
+## Formats
 
-`.repix` — JSON версии 2: палитра и блоки пикселей 32×32, сжатые сериями одинаковых цветов. Прозрачный пиксель обозначается нулём в палитре. До 500 кадров; размер входящего файла ограничен 64 МБ. Старый формат версии 1 поддерживается: при открытии работа 64×64 увеличивается до 1024×1024 ближайшим соседом, без размытия. Выбора размера в интерфейсе нет.
+`.repix` — JSON version 2: a palette and 32×32 pixel blocks compressed using run-length encoding for identical colors. A transparent pixel is represented by zero in the palette. Supports up to 500 frames; incoming file size is limited to 64 MB. Legacy version 1 format is supported: when opened, a 64×64 project is upscaled to 1024×1024 using nearest-neighbor scaling without blurring. There is no canvas size selector in the interface.
 
-GIF экспортируется в 1024×1024, с прозрачностью, LZW-сжатием и бесконечным повтором. До 255 непрозрачных цветов сохраняются точно; более богатые палитры приводятся к цветовому кубу. GIF задаёт время в сотых долях секунды: 120 fps не представимы точно, а фактическая скорость высоких fps зависит от программы просмотра.
+GIFs are exported at 1024×1024 with transparency, LZW compression, and infinite looping. Up to 255 opaque colors are preserved accurately; richer palettes are quantized to a color cube. GIF stores frame delays in hundredths of a second: 120 fps cannot be represented exactly, and the actual playback speed of high frame rates depends on the viewer application.
 
-## Проверка и публикация
+## Testing and Deployment
 
-`npm test` — тесты независимой истории кадров, глобальной истории, перестановки и удаления кадров, сброса, валидации файлов и рисования.
+`npm test` — runs unit tests for per-frame undo history, global history, frame reordering and deletion, resets, file validation, and drawing.
 
-Для GitHub Pages: загрузите проект в ветку `main`, в Settings → Pages выберите GitHub Actions. Workflow `.github/workflows/pages.yml` проверяет тесты и публикует только файлы сайта.
+For GitHub Pages: push the project to the `main` branch, then in Settings → Pages select GitHub Actions. The `.github/workflows/pages.yml` workflow verifies the tests and publishes only the site files.
 
-Иконки: [Lucide](https://github.com/lucide-icons/lucide/tree/0.468.0), версия 0.468.0, ISC. SVG и лицензия сохранены в `src/icons`. Внешних запросов во время работы нет.
+Icons: [Lucide](https://github.com/lucide-icons/lucide/tree/0.468.0), version 0.468.0, ISC License. The SVGs and license are stored in `src/icons`. No external network requests are made at runtime.
