@@ -153,7 +153,7 @@ function drawOverlay() {
     }
   }
 }
-function point(e, clamp = true) { const r = canvas.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * project.width), y = Math.floor((e.clientY - r.top) / r.height * project.height); return clamp ? {x: Math.max(0, Math.min(project.width - 1, x)), y: Math.max(0, Math.min(project.height - 1, y))} : {x, y}; }
+function point(e, clamp = true) { const r = canvas.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * project.width), y = Math.floor((e.clientY - r.top) / r.height * project.height); if (x < 0 || y < 0 || x >= project.width || y >= project.height) return null; if (clamp) return {x: Math.max(0, Math.min(project.width - 1, x)), y: Math.max(0, Math.min(project.height - 1, y))}; return {x: Math.max(0, Math.min(project.width - 1, x)), y: Math.max(0, Math.min(project.height - 1, y))}; }
 function queueDraw() { if (drawRAF) return; drawRAF = requestAnimationFrame(() => { drawRAF = 0; flushGesture(); draw(canvas, frame()); drawOverlay(); }); }
 function flushGesture() {
   if (!gesture?.pending) return; const g = gesture, p = g.pending; g.pending = null;
@@ -173,10 +173,10 @@ async function chooseObject(p) {
   catch (e) { message('Failed to select object', e.message); } finally { busy = false; document.body.classList.remove('busy'); render(); }
 }
 canvas.addEventListener('pointerdown', e => {
-  if (e.button !== 0 || gesture || busy || loading) return; e.preventDefault(); canvas.focus({preventScroll: true}); undoScope = ids[current]; const p = point(e); hover = p;
+  if (e.button !== 0 || gesture || busy || loading) return; e.preventDefault(); canvas.focus({preventScroll: true}); undoScope = ids[current]; const p = point(e); hover = p; if (!p) return;
   if (tool === 'picker') { const value = frame().get(p.x, p.y); if (value) setColor(hex(value)); updateHistoryButtons(); return; }
   if (['select', 'object'].includes(tool)) {
-    if (selection && p.x >= selection.x && p.x < selection.x + selection.w && p.y >= selection.y && p.y < selection.y + selection.h) gesture = {kind: 'move', start: point(e, false), originalSelection: {...selection}, before: capture(), pointer: e.pointerId};
+    if (selection && p) { const q = point(e, false); if (q && q.x >= selection.x && q.x < selection.x + selection.w && q.y >= selection.y && q.y < selection.y + selection.h) gesture = {kind: 'move', start: q, originalSelection: {...selection}, before: capture(), pointer: e.pointerId};
     else if (tool === 'object') { chooseObject(p); return; }
     else { clearSelection(); gesture = {kind: 'select', start: p, last: p, pointer: e.pointerId}; }
     canvas.setPointerCapture(e.pointerId); drawOverlay(); return;
@@ -187,9 +187,9 @@ canvas.addEventListener('pointerdown', e => {
   else { gesture.pending = p; queueDraw(); }
 });
 canvas.addEventListener('pointermove', e => {
-  const p = point(e); hover = p; if (!gesture) { drawOverlay(); return; } const g = gesture;
+  const p = point(e); hover = p; if (!gesture || !p) { drawOverlay(); return; } const g = gesture;
   if (g.kind === 'select') { g.last = p; drawOverlay(); return; }
-  if (g.kind === 'move') { const q = point(e, false), s = g.originalSelection; selection = {...s, x: Math.max(0, Math.min(project.width - s.w, s.x + q.x - g.start.x)), y: Math.max(0, Math.min(project.height - s.h, s.y + q.y - g.start.y))}; g.pending = p; }
+  if (g.kind === 'move') { const q = point(e, false); if (q) { const s = g.originalSelection; selection = {...s, x: Math.max(0, Math.min(project.width - s.w, s.x + q.x - g.start.x)), y: Math.max(0, Math.min(project.height - s.h, s.y + q.y - g.start.y))}; } g.pending = p; }
   else if (g.kind === 'pencil' || g.kind === 'eraser') { const c = g.kind === 'eraser' ? 0 : rgba(color), sz = brushPixels(brush, project.width); line(frame(), g.last, p, c, sz); if (showMirror) line(frame(), {x: project.width - 1 - g.last.x, y: g.last.y}, {x: project.width - 1 - p.x, y: p.y}, c, sz); g.last = p; }
   else g.pending = p;
   queueDraw();
@@ -307,13 +307,15 @@ $('canvas-size').onchange = () => {
   if (size === project.width) return;
   ask('Change canvas size?', `All current drawings will be cleared. Save your work before changing.`, 'Change', () => {
     const before = capture();
-    const oldWidth = project.width;
+    const oldFrame = project.frames[0] ? project.frames[0].clone() : null;
     project.width = project.height = size;
-    // Crop/preserve content that fits within new size
     project.frames = [new Raster(size)];
-    project.frames[0].forEach((v, x, y) => {
-      if (x < size && y < size) project.frames[0].set(x, y, v);
-    });
+    // Copy surviving content from old frame within new bounds
+    if (oldFrame) {
+      oldFrame.forEach((v, x, y) => {
+        if (x < size && y < size) project.frames[0].set(x, y, v);
+      });
+    }
     ids = [uid()];
     current = 0;
     history = new History();
