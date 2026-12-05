@@ -185,7 +185,7 @@ canvas.addEventListener('pointerdown', e => {
   if (tool === 'fill') { fill(frame(), p.x, p.y, rgba(color)); if (showMirror) fill(frame(), project.width - 1 - p.x, p.y, rgba(color)); finishGesture(); }
   else if (tool === 'pencil' || tool === 'eraser') { const c = tool === 'eraser' ? 0 : rgba(color), sz = brushPixels(brush, project.width); dot(frame(), p.x, p.y, c, sz); if (showMirror) dot(frame(), project.width - 1 - p.x, p.y, c, sz); queueDraw(); }
   else { gesture.pending = p; queueDraw(); }
-});
+};
 canvas.addEventListener('pointermove', e => {
   const p = point(e); hover = p; if (!gesture || !p) { drawOverlay(); return; } const g = gesture;
   if (g.kind === 'select') { g.last = p; drawOverlay(); return; }
