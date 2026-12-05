@@ -178,7 +178,7 @@ canvas.addEventListener('pointerdown', e => {
   if (['select', 'object'].includes(tool)) {
     if (selection && p) { const q = point(e, false); if (q && q.x >= selection.x && q.x < selection.x + selection.w && q.y >= selection.y && q.y < selection.y + selection.h) gesture = {kind: 'move', start: q, originalSelection: {...selection}, before: capture(), pointer: e.pointerId};
     else if (tool === 'object') { chooseObject(p); return; }
-    else { clearSelection(); gesture = {kind: 'select', start: p, last: p, pointer: e.pointerId}; }
+    else { clearSelection(); gesture = {kind: 'select', start: p, last: p, pointer: e.pointerId}; }}
     canvas.setPointerCapture(e.pointerId); drawOverlay(); return;
   }
   clearSelection(); const before = capture(), source = frame(); project.frames[current] = source.clone(); gesture = {kind: tool, start: p, last: p, before, source, pointer: e.pointerId}; canvas.setPointerCapture(e.pointerId);
